@@ -42,17 +42,20 @@ spec:
     metadata:
       labels:
         app: unibee-mysql
-    spec:     
+    spec:
+      # 999 is the mysql user/group in the official Debian-based image.
+      securityContext:
+        fsGroup: 999
       initContainers:
       - name: initsql
-        image: busybox   
+        image: busybox
         volumeMounts:
         - name: unibee-mysql-shared-data
-          mountPath: /docker-entrypoint-initdb.d      
+          mountPath: /docker-entrypoint-initdb.d
         command:
         - /bin/sh
         - -c
-        - "cd /docker-entrypoint-initdb.d && rm -rf structure.sql && wget https://raw.githubusercontent.com/UniB-e-e/unibee_deploy/main/mysql/structure.sql"         
+        - "cd /docker-entrypoint-initdb.d && rm -rf structure.sql && wget https://raw.githubusercontent.com/UniBee-Billing/unibee/main/mysql/structure.sql"
       containers:
       - name: unibee-mysql
         image: mysql:8.0.13
@@ -60,12 +63,12 @@ spec:
         - containerPort: 3306
           name: http
         env:
-        - name: MYSQL_ROOT_PASSWORD 
+        - name: MYSQL_ROOT_PASSWORD
           value: "changeme"
         - name: MYSQL_USER
           value: "unibee"
-        - name: MYSQL_PASSWORD 
-          value: "changeme"         
+        - name: MYSQL_PASSWORD
+          value: "changeme"
         - name: MYSQL_DATABASE 
           value: "unibee"       
         - name: lower_case_table_names
@@ -88,19 +91,19 @@ spec:
             command: ["mysqladmin", "-uroot", "-p${MYSQL_ROOT_PASSWORD}", "ping"]
         imagePullPolicy: IfNotPresent
         securityContext:
-          privileged: true
+          allowPrivilegeEscalation: false
         volumeMounts:
         # You can uncomment this to make database persistence
         # - name: mysql-data
         #   mountPath: /var/lib/mysql        
         - name: unibee-mysql-shared-data
-          mountPath: /docker-entrypoint-initdb.d       
+          mountPath: /docker-entrypoint-initdb.d
         - name: config
           mountPath: /etc/mysql/conf.d/my.cnf
           subPath: my.cnf
       volumes:
       - name: unibee-mysql-shared-data
-        emptyDir: {}      
+        emptyDir: {}
       - name: config      
         configMap:
           name: unibee-mysql-config
@@ -131,6 +134,5 @@ spec:
       targetPort: http
   selector:
     app: unibee-mysql
-  type: LoadBalancer
+  type: ClusterIP
   sessionAffinity: None
-  externalTrafficPolicy: Cluster
