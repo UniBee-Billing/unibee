@@ -63,19 +63,79 @@ Before you begin, make sure you have the following tools installed on your machi
 ### ⚙️ Deployment
 To deploy UniBee, follow these steps:
 
+1. Clone the repository and navigate to the project directory:
+
 ```shell
-# Clone the repository
-git clone https://github.com/UniBee-Billing/unibee
-
-# Navigate to the project directory
-cd unibee
-
-# Start the project
-docker-compose up
-# Make sure that all containers, including the database, Redis, and UniBee API, are fully started and ready.
-Open Link: http://localhost
+git clone https://github.com/UniBee-Billing/unibee && cd unibee
 ```
 
+2. Create the environment file:
+
+```shell
+cp .env.example .env
+```
+
+Edit `.env` and set a different strong, unique value for each of `DB_PASSWORD`, `DB_ROOT_PASSWORD`, and `REDIS_PASSWORD`. You can generate each password with `openssl rand -hex 32`. Docker Compose will not start if any of these passwords is missing or empty.
+
+3. Start the project:
+
+```shell
+docker compose up -d
+```
+
+For older Docker Compose installations, use `docker-compose up -d` instead. Make sure that all containers, including the database, Redis, and UniBee API, are fully started and ready.
+
+Open Link: http://localhost
+
+#### Security Notes
+- MySQL and Redis ports are bound to `127.0.0.1` by default, so they are only accessible from the host and are not exposed to external networks. Containers still communicate over the internal Docker Compose network.
+- Keep `.env` private and do not commit it to version control.
+- Existing deployments: MySQL only applies the environment passwords when its data volume is first initialized. Before starting this version of the Compose file, create `.env` with `DB_PASSWORD` and `DB_ROOT_PASSWORD` matching your existing database passwords, and set `REDIS_PASSWORD`.
+- If an existing deployment previously used the old default MySQL password, rotate both accounts inside MySQL. Log in with `docker compose exec db mysql -u root -p`, check the accounts with `SELECT user, host FROM mysql.user;`, and update each matching account, replacing the placeholders with new passwords:
+
+```sql
+ALTER USER 'root'@'localhost' IDENTIFIED BY 'NEW_ROOT_PASSWORD';
+ALTER USER 'root'@'%' IDENTIFIED BY 'NEW_ROOT_PASSWORD';
+ALTER USER 'unibee'@'%' IDENTIFIED BY 'NEW_DB_PASSWORD';
+```
+
+Then update `.env` with the new passwords and run `docker compose up -d` (or `docker-compose up -d`) to recreate the services with the updated configuration.
+
+### Kubernetes Deployment
+Create the `unibee-secret` Secret before applying the Kubernetes manifests. It must be in the same namespace as the workloads (the manifests use `default`).
+
+```shell
+cp kubernetes/unibee_secret.example.yaml kubernetes/unibee_secret.yaml
+```
+
+Edit `kubernetes/unibee_secret.yaml` and replace all three placeholders with different strong passwords, for example generated with `openssl rand -hex 32`. Use alphanumeric or hexadecimal passwords, especially for `MYSQL_PASSWORD`, to avoid issues in the database connection string. The API builds `DATABASE_LINK` automatically from `MYSQL_PASSWORD`. Keep `kubernetes/unibee_secret.yaml` private and do not commit it.
+
+```shell
+kubectl apply -n default -f kubernetes/unibee_secret.yaml
+```
+
+Alternatively, create the Secret directly:
+
+```shell
+kubectl create secret generic unibee-secret -n default \
+  --from-literal=MYSQL_ROOT_PASSWORD="$(openssl rand -hex 32)" \
+  --from-literal=MYSQL_PASSWORD="$(openssl rand -hex 32)" \
+  --from-literal=UNIBEE_REDIS_PASSWORD="$(openssl rand -hex 32)"
+```
+
+Then deploy the applications. The following loop excludes the example template, which would otherwise apply placeholder passwords:
+
+```shell
+for f in kubernetes/unibee_config.yaml kubernetes/unibee_mysql.yaml kubernetes/unibee_redis.yaml \
+  kubernetes/unibee_api.yaml kubernetes/unibee-license-api.yaml kubernetes/unibee_admin_portal.yaml \
+  kubernetes/unibee_user_portal.yaml kubernetes/unibee_nginx.yaml; do
+  kubectl apply -n default -f "$f" || break
+done
+```
+
+Only `unibee-nginx-svc` is exposed through a `LoadBalancer`. MySQL, Redis, the APIs, and both portals use internal `ClusterIP` Services. Use `kubectl port-forward` or configure additional routing for access to internal services such as the user portal.
+
+Existing Kubernetes deployments: MySQL only applies these passwords when its data is first initialized. Create `unibee-secret` with the current database passwords, or change the passwords inside MySQL as shown in the Security Notes above before updating the Secret. After changing an existing Secret, restart the affected workloads so they pick up the new environment variables.
 
 ### 💻 Development
 If you want to start UniBee in development mode, you need to go to our respective open-source frontend and backend repositories. Follow the instructions in their respective README files to start their services.

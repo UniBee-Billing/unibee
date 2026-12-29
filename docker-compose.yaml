@@ -10,8 +10,8 @@ services:
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-unibee}
       MYSQL_USER: ${DB_USER:-unibee}
-      MYSQL_PASSWORD: ${DB_PASSWORD:-changeme}
-      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-changeme}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set in .env}
       MYSQL_PORT: ${DB_PORT:-3306}
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
@@ -22,7 +22,7 @@ services:
       - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql
       - ./mysql:/opt/sql
     ports:
-      - ${DB_PORT:-3306}:${DB_PORT:-3306}
+      - "127.0.0.1:${DB_PORT:-3306}:${DB_PORT:-3306}"
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
 
   redis:
@@ -30,13 +30,15 @@ services:
     container_name: unibee-redis
     platform: linux/amd64
     restart: unless-stopped
-    command: --port ${REDIS_PORT:-6379} --requirepass ${REDIS_PASSWORD:-changeme}
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
+    command: --port ${REDIS_PORT:-6379} --requirepass ${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
     healthcheck:
-      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      test: ["CMD-SHELL", "redis-cli -p ${REDIS_PORT:-6379} --raw ping | grep -q PONG"]
     volumes:
       - unibee_redis_data:/data
     ports:
-      - ${REDIS_PORT:-6379}:${REDIS_PORT:-6379}
+      - "127.0.0.1:${REDIS_PORT:-6379}:${REDIS_PORT:-6379}"
 
   api:
     container_name: unibee-api
@@ -59,9 +61,9 @@ services:
     environment:
       - UNIBEE_API_URL=${UNIBEE_API_URL:-http://127.0.0.1/api}
       - SERVER_ADDRESS=${API_SERVER_ADDRESS:-80}
-      - DATABASE_LINK=mysql:root:${DB_ROOT_PASSWORD:-changeme}@tcp(${DB_HOST:-db}:${DB_PORT:-3306})/${DB_DATABASE:-unibee}?loc=UTC&parseTime=false
+      - DATABASE_LINK=mysql:root:${DB_ROOT_PASSWORD:?DB_ROOT_PASSWORD must be set in .env}@tcp(${DB_HOST:-db}:${DB_PORT:-3306})/${DB_DATABASE:-unibee}?loc=UTC&parseTime=false
       - REDIS_ADDRESS=${REDIS_HOST:-redis}:${REDIS_PORT:-6379}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
       - UNIBEE_LICENSE=${UNIBEE_LICENSE:-}
       - ENV=${ENV:-prod}
       - MODE=stand-alone
@@ -89,7 +91,7 @@ services:
     environment:
       - REDIS_ADDRESS=${REDIS_HOST:-redis}:${REDIS_PORT:-6379}
       - SERVER_ADDRESS=${LICENSE_API_SERVER_ADDRESS:-80}
-      - REDIS_PASSWORD=${REDIS_PASSWORD:-changeme}
+      - REDIS_PASSWORD=${REDIS_PASSWORD:?REDIS_PASSWORD must be set in .env}
       - ENV=${ENV:-prod}
       - MODE=stand-alone
     ports:

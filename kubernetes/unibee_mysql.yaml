@@ -64,11 +64,17 @@ spec:
           name: http
         env:
         - name: MYSQL_ROOT_PASSWORD
-          value: "changeme"
+          valueFrom:
+            secretKeyRef:
+              name: unibee-secret
+              key: MYSQL_ROOT_PASSWORD
         - name: MYSQL_USER
           value: "unibee"
         - name: MYSQL_PASSWORD
-          value: "changeme"
+          valueFrom:
+            secretKeyRef:
+              name: unibee-secret
+              key: MYSQL_PASSWORD
         - name: MYSQL_DATABASE 
           value: "unibee"       
         - name: lower_case_table_names
@@ -80,7 +86,7 @@ spec:
           successThreshold: 1
           failureThreshold: 3
           exec:
-            command: ["mysqladmin", "-uroot", "-p${MYSQL_ROOT_PASSWORD}", "ping"]
+            command: ["sh", "-c", 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqladmin -uroot ping']
         readinessProbe:  
           initialDelaySeconds: 10
           periodSeconds: 10
@@ -88,7 +94,7 @@ spec:
           successThreshold: 1
           failureThreshold: 3
           exec:
-            command: ["mysqladmin", "-uroot", "-p${MYSQL_ROOT_PASSWORD}", "ping"]
+            command: ["sh", "-c", 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" exec mysqladmin -uroot ping']
         imagePullPolicy: IfNotPresent
         securityContext:
           allowPrivilegeEscalation: false

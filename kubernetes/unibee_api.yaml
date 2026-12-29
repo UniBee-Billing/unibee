@@ -24,8 +24,13 @@ spec:
                 configMapKeyRef:
                   name: unibee-config
                   key: UNIBEE_API_URL
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: unibee-secret
+                  key: MYSQL_PASSWORD
             - name: DATABASE_LINK
-              value: mysql:unibee:changeme@tcp(unibee-mysql-svc:3306)/unibee?loc=UTC&parseTime=false
+              value: "mysql:unibee:$(MYSQL_PASSWORD)@tcp(unibee-mysql-svc:3306)/unibee?loc=UTC&parseTime=false"
             - name: REDIS_ADDRESS
               value: "unibee-redis-svc:6379"
             - name: ENV
@@ -34,8 +39,8 @@ spec:
               value: "stand-alone"
             - name: REDIS_PASSWORD
               valueFrom:
-                configMapKeyRef:
-                  name: unibee-config
+                secretKeyRef:
+                  name: unibee-secret
                   key: UNIBEE_REDIS_PASSWORD
           ports:
             - containerPort: 8088
@@ -67,7 +72,7 @@ metadata:
   name: unibee-api-svc
   namespace: default
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - name: http
       port: 80

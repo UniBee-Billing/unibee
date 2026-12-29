@@ -26,8 +26,8 @@ spec:
           env:
             - name: UNIBEE_REDIS_PASSWORD
               valueFrom:
-                configMapKeyRef:
-                  name: unibee-config
+                secretKeyRef:
+                  name: unibee-secret
                   key: UNIBEE_REDIS_PASSWORD   
       restartPolicy: Always
 
@@ -47,6 +47,6 @@ spec:
     targetPort: 6379
   selector:
     k8s-app: unibee-redis
-  type: LoadBalancer
+  type: ClusterIP
   sessionAffinity: None
   externalTrafficPolicy: Cluster

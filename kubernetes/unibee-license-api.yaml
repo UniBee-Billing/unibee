@@ -42,8 +42,8 @@ spec:
               value: "standalone"
             - name: REDIS_PASSWORD
               valueFrom:
-                configMapKeyRef:
-                  name: unibee-config
+                secretKeyRef:
+                  name: unibee-secret
                   key: UNIBEE_REDIS_PASSWORD   
           ports:
             - containerPort: 8080
@@ -82,7 +82,7 @@ metadata:
   name: unibee-license-api-svc
   namespace: default
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - name: http
       port: 80
