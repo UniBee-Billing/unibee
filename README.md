@@ -60,6 +60,11 @@ Before you begin, make sure you have the following tools installed on your machi
 - [Docker Compose](https://docs.docker.com/compose/install/)
 - [Git](https://git-scm.com/downloads)
 
+### 🖥️ System Requirements
+- **Architecture**: `x86_64` (`linux/amd64`) is recommended for production (the sample Docker images target `linux/amd64`; ARM64 hosts such as Apple Silicon can run them via emulation for local testing).
+- **Minimum (Evaluation / Testing)**: 2 vCPU, 4 GB RAM, 20 GB SSD.
+- **Recommended (Production)**: 4 vCPU, 8 GB RAM, 50 GB+ SSD. For high-traffic workloads, consider running MySQL and Redis on dedicated or managed instances.
+
 ### ⚙️ Deployment
 To deploy UniBee, follow these steps:
 
