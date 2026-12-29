@@ -36,7 +36,7 @@ metadata:
   name: unibee-user-portal-svc
   namespace: default
 spec:
-  type: LoadBalancer
+  type: ClusterIP
   ports:
     - name: http
       port: 80

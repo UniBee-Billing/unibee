@@ -1,2 +1,6 @@
 unibee_db_data/*
 unibee_redis_data/*
+.env
+!.env.example
+/kubernetes/unibee_secret.yaml
+!/kubernetes/unibee_secret.example.yaml
