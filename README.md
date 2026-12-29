@@ -69,13 +69,23 @@ To deploy UniBee, follow these steps:
 git clone https://github.com/UniBee-Billing/unibee && cd unibee
 ```
 
-2. Create the environment file:
+2. Create the environment file (choose either option):
 
-```shell
-cp .env.example .env
-```
+   - **Option A — Setup script (Linux / macOS, recommended):**
 
-Edit `.env` and set a different strong, unique value for each of `DB_PASSWORD`, `DB_ROOT_PASSWORD`, and `REDIS_PASSWORD`. You can generate each password with `openssl rand -hex 32`. Docker Compose will not start if any of these passwords is missing or empty.
+   ```shell
+   ./init.sh
+   ```
+
+   Press Enter at each prompt to auto-generate strong random passwords, or type your own (letters, numbers, `-`, `_`). Use `./init.sh --auto` for non-interactive setup.
+
+   - **Option B — Manual (Windows / CI / custom setup):**
+
+   ```shell
+   cp .env.example .env
+   ```
+
+   Edit `.env` and set a different strong, unique value for each of `DB_PASSWORD`, `DB_ROOT_PASSWORD`, and `REDIS_PASSWORD` (for example via `openssl rand -hex 32`). Docker Compose will not start if any of these passwords is missing or empty.
 
 3. Start the project:
 
